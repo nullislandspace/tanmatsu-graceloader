@@ -11,6 +11,7 @@ idf_component_register(
         "sdcard_retry.c"
         "storage_shim.c"
         "timezone.c"
+        "ulp.c"
     PRIV_REQUIRES
         fatfs
         nvs_flash
@@ -29,6 +30,12 @@ idf_component_register(
         gl_input
         esp_pm
         spi_flash
+        # The ESP32-P4 low power core (LP core) coprocessor API, see ulp.c and
+        # graceloader_ulp.h. PRIV rather than REQUIRES: apps reach the LP core
+        # through the graceloader_ulp_* wrappers, not through IDF's own
+        # ulp_lp_core_* calls, and exporting IDF's ULP headers would let an app
+        # compile against calls this loader deliberately does not export.
+        ulp
     INCLUDE_DIRS
         "."
 )

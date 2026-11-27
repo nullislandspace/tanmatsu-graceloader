@@ -472,4 +472,33 @@ target_link_options(${COMPONENT_LIB} INTERFACE
     "-Wl,--undefined=remove"
     "-Wl,--undefined=stat"
     "-Wl,--undefined=fstat"
+    # The ESP32-P4 low power core (LP core) as a pathfinding coprocessor, see
+    # main/ulp.c and main/graceloader_ulp.h. Nothing in the loader itself uses
+    # these -- only dynamically loaded apps do -- so without the flags below
+    # --gc-sections drops main/ulp.c.o out of the ELF and an app that calls
+    # graceloader_ulp_start() fails to load with "Missing symbol:
+    # graceloader_ulp_start". All thirteen entry points are listed, not just
+    # the ones SynthMiner happens to call today: the mailbox pointer and the
+    # stats call are the two that make "is the coprocessor actually running"
+    # answerable from an app, and an API that is half exported is worse than
+    # one that is not exported at all.
+    #
+    # graceloader_ulp.c compiles the IDF ulp_lp_core_* calls only when
+    # CONFIG_ULP_COPROC_TYPE_LP_CORE is set, and exports stubs that return
+    # ESP_ERR_NOT_SUPPORTED otherwise, so the same app.so loads on a target
+    # without an LP core. The ulp component's own objects are pulled in by
+    # being called from here, so they need no flags of their own.
+    "-Wl,--undefined=graceloader_ulp_load_file"
+    "-Wl,--undefined=graceloader_ulp_load_binary"
+    "-Wl,--undefined=graceloader_ulp_start"
+    "-Wl,--undefined=graceloader_ulp_stop"
+    "-Wl,--undefined=graceloader_ulp_is_running"
+    "-Wl,--undefined=graceloader_ulp_is_loaded"
+    "-Wl,--undefined=graceloader_ulp_reserve_bytes"
+    "-Wl,--undefined=graceloader_ulp_mailbox"
+    "-Wl,--undefined=graceloader_ulp_path_request"
+    "-Wl,--undefined=graceloader_ulp_path_submit"
+    "-Wl,--undefined=graceloader_ulp_path_poll"
+    "-Wl,--undefined=graceloader_ulp_path_abort"
+    "-Wl,--undefined=graceloader_ulp_get_stats"
 )

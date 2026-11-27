@@ -1128,6 +1128,7 @@ extern char const __attribute__((weak)) symbol_chip_usb_dw_prepare_persist[] asm
 extern char const __attribute__((weak)) symbol_chip_usb_get_persist_flags[] asm("chip_usb_get_persist_flags");
 extern char const __attribute__((weak)) symbol_chip_usb_set_persist_flags[] asm("chip_usb_set_persist_flags");
 extern char const __attribute__((weak)) symbol_clear_super_wdt_reset_flag[] asm("clear_super_wdt_reset_flag");
+extern char const __attribute__((weak)) symbol_clearerr[] asm("clearerr");
 extern char const __attribute__((weak)) symbol_clk_hal_apb_get_freq_hz[] asm("clk_hal_apb_get_freq_hz");
 extern char const __attribute__((weak)) symbol_clk_hal_apll_get_freq_hz[] asm("clk_hal_apll_get_freq_hz");
 extern char const __attribute__((weak)) symbol_clk_hal_cpu_get_freq_hz[] asm("clk_hal_cpu_get_freq_hz");
@@ -2204,6 +2205,19 @@ extern char const __attribute__((weak)) symbol_gpio_uninstall_isr_service[] asm(
 extern char const __attribute__((weak)) symbol_graceloader_apply_timezone[] asm("graceloader_apply_timezone");
 extern char const __attribute__((weak)) symbol_graceloader_display_register_callbacks[] asm("graceloader_display_register_callbacks");
 extern char const __attribute__((weak)) symbol_graceloader_get_install_basepath[] asm("graceloader_get_install_basepath");
+extern char const __attribute__((weak)) symbol_graceloader_ulp_get_stats[] asm("graceloader_ulp_get_stats");
+extern char const __attribute__((weak)) symbol_graceloader_ulp_is_loaded[] asm("graceloader_ulp_is_loaded");
+extern char const __attribute__((weak)) symbol_graceloader_ulp_is_running[] asm("graceloader_ulp_is_running");
+extern char const __attribute__((weak)) symbol_graceloader_ulp_load_binary[] asm("graceloader_ulp_load_binary");
+extern char const __attribute__((weak)) symbol_graceloader_ulp_load_file[] asm("graceloader_ulp_load_file");
+extern char const __attribute__((weak)) symbol_graceloader_ulp_mailbox[] asm("graceloader_ulp_mailbox");
+extern char const __attribute__((weak)) symbol_graceloader_ulp_path_abort[] asm("graceloader_ulp_path_abort");
+extern char const __attribute__((weak)) symbol_graceloader_ulp_path_poll[] asm("graceloader_ulp_path_poll");
+extern char const __attribute__((weak)) symbol_graceloader_ulp_path_request[] asm("graceloader_ulp_path_request");
+extern char const __attribute__((weak)) symbol_graceloader_ulp_path_submit[] asm("graceloader_ulp_path_submit");
+extern char const __attribute__((weak)) symbol_graceloader_ulp_reserve_bytes[] asm("graceloader_ulp_reserve_bytes");
+extern char const __attribute__((weak)) symbol_graceloader_ulp_start[] asm("graceloader_ulp_start");
+extern char const __attribute__((weak)) symbol_graceloader_ulp_stop[] asm("graceloader_ulp_stop");
 extern char const __attribute__((weak)) symbol_h264_dma_hal_cfg_bs_dsc[] asm("h264_dma_hal_cfg_bs_dsc");
 extern char const __attribute__((weak)) symbol_h264_dma_hal_cfg_db12_4_dsc[] asm("h264_dma_hal_cfg_db12_4_dsc");
 extern char const __attribute__((weak)) symbol_h264_dma_hal_cfg_dbtmp_dsc[] asm("h264_dma_hal_cfg_dbtmp_dsc");
@@ -3603,6 +3617,7 @@ extern char const __attribute__((weak)) symbol_remainder[] asm("remainder");
 extern char const __attribute__((weak)) symbol_remainderf[] asm("remainderf");
 extern char const __attribute__((weak)) symbol_remove[] asm("remove");
 extern char const __attribute__((weak)) symbol_rename[] asm("rename");
+extern char const __attribute__((weak)) symbol_rewind[] asm("rewind");
 extern char const __attribute__((weak)) symbol_rint[] asm("rint");
 extern char const __attribute__((weak)) symbol_rintf[] asm("rintf");
 extern char const __attribute__((weak)) symbol_rmdir[] asm("rmdir");
@@ -4262,6 +4277,14 @@ extern char const __attribute__((weak)) symbol_uart_tx_one_char3[] asm("uart_tx_
 extern char const __attribute__((weak)) symbol_uart_tx_switch[] asm("uart_tx_switch");
 extern char const __attribute__((weak)) symbol_uart_tx_wait_idle[] asm("uart_tx_wait_idle");
 extern char const __attribute__((weak)) symbol_ulTaskGenericNotifyTake[] asm("ulTaskGenericNotifyTake");
+extern char const __attribute__((weak)) symbol_ulp_lp_core_load_binary[] asm("ulp_lp_core_load_binary");
+extern char const __attribute__((weak)) symbol_ulp_lp_core_lp_timer_calculate_sleep_ticks[] asm("ulp_lp_core_lp_timer_calculate_sleep_ticks");
+extern char const __attribute__((weak)) symbol_ulp_lp_core_lp_timer_get_cycle_count[] asm("ulp_lp_core_lp_timer_get_cycle_count");
+extern char const __attribute__((weak)) symbol_ulp_lp_core_lp_timer_set_wakeup_time[] asm("ulp_lp_core_lp_timer_set_wakeup_time");
+extern char const __attribute__((weak)) symbol_ulp_lp_core_memory_shared_cfg_get[] asm("ulp_lp_core_memory_shared_cfg_get");
+extern char const __attribute__((weak)) symbol_ulp_lp_core_run[] asm("ulp_lp_core_run");
+extern char const __attribute__((weak)) symbol_ulp_lp_core_stop[] asm("ulp_lp_core_stop");
+extern char const __attribute__((weak)) symbol_ulp_lp_core_sw_intr_to_lp_trigger[] asm("ulp_lp_core_sw_intr_to_lp_trigger");
 extern char const __attribute__((weak)) symbol_ungetc[] asm("ungetc");
 extern char const __attribute__((weak)) symbol_unlink[] asm("unlink");
 extern char const __attribute__((weak)) symbol_unregister_fd[] asm("unregister_fd");
@@ -5687,6 +5710,7 @@ static kbelf_builtin_sym const symbols[] = {
     { .name = "chip_usb_get_persist_flags", .vaddr = (size_t) symbol_chip_usb_get_persist_flags },
     { .name = "chip_usb_set_persist_flags", .vaddr = (size_t) symbol_chip_usb_set_persist_flags },
     { .name = "clear_super_wdt_reset_flag", .vaddr = (size_t) symbol_clear_super_wdt_reset_flag },
+    { .name = "clearerr", .vaddr = (size_t) symbol_clearerr },
     { .name = "clk_hal_apb_get_freq_hz", .vaddr = (size_t) symbol_clk_hal_apb_get_freq_hz },
     { .name = "clk_hal_apll_get_freq_hz", .vaddr = (size_t) symbol_clk_hal_apll_get_freq_hz },
     { .name = "clk_hal_cpu_get_freq_hz", .vaddr = (size_t) symbol_clk_hal_cpu_get_freq_hz },
@@ -6763,6 +6787,19 @@ static kbelf_builtin_sym const symbols[] = {
     { .name = "graceloader_apply_timezone", .vaddr = (size_t) symbol_graceloader_apply_timezone },
     { .name = "graceloader_display_register_callbacks", .vaddr = (size_t) symbol_graceloader_display_register_callbacks },
     { .name = "graceloader_get_install_basepath", .vaddr = (size_t) symbol_graceloader_get_install_basepath },
+    { .name = "graceloader_ulp_get_stats", .vaddr = (size_t) symbol_graceloader_ulp_get_stats },
+    { .name = "graceloader_ulp_is_loaded", .vaddr = (size_t) symbol_graceloader_ulp_is_loaded },
+    { .name = "graceloader_ulp_is_running", .vaddr = (size_t) symbol_graceloader_ulp_is_running },
+    { .name = "graceloader_ulp_load_binary", .vaddr = (size_t) symbol_graceloader_ulp_load_binary },
+    { .name = "graceloader_ulp_load_file", .vaddr = (size_t) symbol_graceloader_ulp_load_file },
+    { .name = "graceloader_ulp_mailbox", .vaddr = (size_t) symbol_graceloader_ulp_mailbox },
+    { .name = "graceloader_ulp_path_abort", .vaddr = (size_t) symbol_graceloader_ulp_path_abort },
+    { .name = "graceloader_ulp_path_poll", .vaddr = (size_t) symbol_graceloader_ulp_path_poll },
+    { .name = "graceloader_ulp_path_request", .vaddr = (size_t) symbol_graceloader_ulp_path_request },
+    { .name = "graceloader_ulp_path_submit", .vaddr = (size_t) symbol_graceloader_ulp_path_submit },
+    { .name = "graceloader_ulp_reserve_bytes", .vaddr = (size_t) symbol_graceloader_ulp_reserve_bytes },
+    { .name = "graceloader_ulp_start", .vaddr = (size_t) symbol_graceloader_ulp_start },
+    { .name = "graceloader_ulp_stop", .vaddr = (size_t) symbol_graceloader_ulp_stop },
     { .name = "h264_dma_hal_cfg_bs_dsc", .vaddr = (size_t) symbol_h264_dma_hal_cfg_bs_dsc },
     { .name = "h264_dma_hal_cfg_db12_4_dsc", .vaddr = (size_t) symbol_h264_dma_hal_cfg_db12_4_dsc },
     { .name = "h264_dma_hal_cfg_dbtmp_dsc", .vaddr = (size_t) symbol_h264_dma_hal_cfg_dbtmp_dsc },
@@ -8162,6 +8199,7 @@ static kbelf_builtin_sym const symbols[] = {
     { .name = "remainderf", .vaddr = (size_t) symbol_remainderf },
     { .name = "remove", .vaddr = (size_t) symbol_remove },
     { .name = "rename", .vaddr = (size_t) symbol_rename },
+    { .name = "rewind", .vaddr = (size_t) symbol_rewind },
     { .name = "rint", .vaddr = (size_t) symbol_rint },
     { .name = "rintf", .vaddr = (size_t) symbol_rintf },
     { .name = "rmdir", .vaddr = (size_t) symbol_rmdir },
@@ -8821,6 +8859,14 @@ static kbelf_builtin_sym const symbols[] = {
     { .name = "uart_tx_switch", .vaddr = (size_t) symbol_uart_tx_switch },
     { .name = "uart_tx_wait_idle", .vaddr = (size_t) symbol_uart_tx_wait_idle },
     { .name = "ulTaskGenericNotifyTake", .vaddr = (size_t) symbol_ulTaskGenericNotifyTake },
+    { .name = "ulp_lp_core_load_binary", .vaddr = (size_t) symbol_ulp_lp_core_load_binary },
+    { .name = "ulp_lp_core_lp_timer_calculate_sleep_ticks", .vaddr = (size_t) symbol_ulp_lp_core_lp_timer_calculate_sleep_ticks },
+    { .name = "ulp_lp_core_lp_timer_get_cycle_count", .vaddr = (size_t) symbol_ulp_lp_core_lp_timer_get_cycle_count },
+    { .name = "ulp_lp_core_lp_timer_set_wakeup_time", .vaddr = (size_t) symbol_ulp_lp_core_lp_timer_set_wakeup_time },
+    { .name = "ulp_lp_core_memory_shared_cfg_get", .vaddr = (size_t) symbol_ulp_lp_core_memory_shared_cfg_get },
+    { .name = "ulp_lp_core_run", .vaddr = (size_t) symbol_ulp_lp_core_run },
+    { .name = "ulp_lp_core_stop", .vaddr = (size_t) symbol_ulp_lp_core_stop },
+    { .name = "ulp_lp_core_sw_intr_to_lp_trigger", .vaddr = (size_t) symbol_ulp_lp_core_sw_intr_to_lp_trigger },
     { .name = "ungetc", .vaddr = (size_t) symbol_ungetc },
     { .name = "unlink", .vaddr = (size_t) symbol_unlink },
     { .name = "unregister_fd", .vaddr = (size_t) symbol_unregister_fd },
@@ -9125,6 +9171,6 @@ static kbelf_builtin_sym const symbols[] = {
 
 kbelf_builtin_lib const app_elf_lib_all = {
     .path        = "liball.so",
-    .symbols_len = 4557,
+    .symbols_len = 4580,
     .symbols     = symbols,
 };

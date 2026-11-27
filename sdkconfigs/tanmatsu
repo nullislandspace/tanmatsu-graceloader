@@ -50,3 +50,24 @@ CONFIG_FATFS_STDIO_BUF_SIZE=8192
 # SD write using that buffer fails with 0x106. See idf6_sd_fuckup.md
 # section 11.1 and synthminer F-147.
 CONFIG_ESP_SYSTEM_ALLOW_RTC_FAST_MEM_AS_HEAP=n
+# ---------------------------------------------------------------------------
+# The low power core (LP core) as an app-facing pathfinding coprocessor.
+#
+# The LP core is a third physical RV32IMAC core with its own 32 KiB of LPRAM.
+# CONFIG_ULP_COPROC_RESERVE_MEM is the slice of that LPRAM taken away from
+# lp_ram_seg for the resident ULP binary; everything else in the 32 KiB stays
+# available to IDF's RTC reservations and lp_ram_seg.
+#
+# 16 KiB is the size the SynthMiner ULP pathfinder needs for an 8x8x8 window
+# (map, cost arrays, open/closed bookkeeping and stack) with room to spare.
+# Taking it is free in practice: this config already refuses LP RAM as a heap
+# (see the LPRAM/esp_cache_msync note above) and only ~450 bytes of the
+# non-reserved LPRAM are in use, so the ~14 KiB left in lp_ram_seg is dead
+# space either way.
+#
+# This number is part of the app ABI: an app's ULP binary is linked at fixed
+# addresses inside this slice, so changing it means every app's ULP binary has
+# to be rebuilt. See claudeplans/pathfinding.md in the SynthMiner repo.
+CONFIG_ULP_COPROC_ENABLED=y
+CONFIG_ULP_COPROC_TYPE_LP_CORE=y
+CONFIG_ULP_COPROC_RESERVE_MEM=16384

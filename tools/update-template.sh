@@ -154,6 +154,12 @@ HEADER_COMPONENTS=(
 SKIP_HEADERS=(
     driver/temperature_sensor_etm.h   # temperature_sensor_new_etm_task/event need the ETM component
 )
+# The IDF "ulp" component is deliberately NOT in HEADER_COMPONENTS above.
+# Apps reach the LP core through graceloader_ulp.h only. ulp_lp_core.h would
+# compile fine and then resolve to NULL at load time, because none of IDF's
+# ulp_lp_core_* calls are in the export table -- and they must not be: the
+# loader owns the one resident ULP binary, and an app calling
+# ulp_lp_core_load_binary() directly would replace it behind our back.
 
 # Extract all -I include paths from compile_commands.json
 ALL_DIRS=$(grep -oP '(?<=-I)[^ "]+' "$BUILD_DIR/compile_commands.json" | sort -u)
@@ -217,6 +223,11 @@ cp "$PROJECT_DIR/main/graceloader.h" "$INCLUDE_DST/"
 echo "  Copied graceloader.h"
 cp "$PROJECT_DIR/main/graceloader_imu.h" "$INCLUDE_DST/"
 echo "  Copied graceloader_imu.h"
+# The LP-core coprocessor ABI. Both sides compile this exact file: the app's
+# HP-side code through the template's include/, and the app's ULP binary
+# through the same path, so the mailbox layout cannot drift between them.
+cp "$PROJECT_DIR/main/graceloader_ulp.h" "$INCLUDE_DST/"
+echo "  Copied graceloader_ulp.h"
 
 header_count=$(find "$INCLUDE_DST" -type f \( -name "*.h" -o -name "*.inc" \) | wc -l)
 echo ""
