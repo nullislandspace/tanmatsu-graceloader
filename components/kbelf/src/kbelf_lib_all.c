@@ -2154,12 +2154,16 @@ extern char const __attribute__((weak)) symbol_get_vfs_for_path[] asm("get_vfs_f
 extern char const __attribute__((weak)) symbol_getc_unlocked[] asm("getc_unlocked");
 extern char const __attribute__((weak)) symbol_getenv[] asm("getenv");
 extern char const __attribute__((weak)) symbol_gettimeofday[] asm("gettimeofday");
+extern char const __attribute__((weak)) symbol_gl_hidhost_gamepad[] asm("gl_hidhost_gamepad");
 extern char const __attribute__((weak)) symbol_gl_hidhost_init[] asm("gl_hidhost_init");
+extern char const __attribute__((weak)) symbol_gl_hidhost_mouse[] asm("gl_hidhost_mouse");
 extern char const __attribute__((weak)) symbol_gl_hidhost_navigation_held[] asm("gl_hidhost_navigation_held");
 extern char const __attribute__((weak)) symbol_gl_hidhost_scancode_held[] asm("gl_hidhost_scancode_held");
 extern char const __attribute__((weak)) symbol_gl_input_get_queue[] asm("gl_input_get_queue");
 extern char const __attribute__((weak)) symbol_gl_input_init[] asm("gl_input_init");
 extern char const __attribute__((weak)) symbol_gl_input_read_action[] asm("gl_input_read_action");
+extern char const __attribute__((weak)) symbol_gl_input_read_gamepad[] asm("gl_input_read_gamepad");
+extern char const __attribute__((weak)) symbol_gl_input_read_mouse[] asm("gl_input_read_mouse");
 extern char const __attribute__((weak)) symbol_gl_input_read_navigation_key[] asm("gl_input_read_navigation_key");
 extern char const __attribute__((weak)) symbol_gl_input_read_scancode[] asm("gl_input_read_scancode");
 extern char const __attribute__((weak)) symbol_gmtime[] asm("gmtime");
@@ -2297,13 +2301,29 @@ extern char const __attribute__((weak)) symbol_heap_caps_realloc_base[] asm("hea
 extern char const __attribute__((weak)) symbol_heap_caps_realloc_default[] asm("heap_caps_realloc_default");
 extern char const __attribute__((weak)) symbol_hid_class_request_set_idle[] asm("hid_class_request_set_idle");
 extern char const __attribute__((weak)) symbol_hid_class_request_set_protocol[] asm("hid_class_request_set_protocol");
+extern char const __attribute__((weak)) symbol_hid_class_request_set_report[] asm("hid_class_request_set_report");
+extern char const __attribute__((weak)) symbol_hid_gamepad_close[] asm("hid_gamepad_close");
+extern char const __attribute__((weak)) symbol_hid_gamepad_decode[] asm("hid_gamepad_decode");
+extern char const __attribute__((weak)) symbol_hid_gamepad_find_quirk[] asm("hid_gamepad_find_quirk");
+extern char const __attribute__((weak)) symbol_hid_gamepad_is_open[] asm("hid_gamepad_is_open");
+extern char const __attribute__((weak)) symbol_hid_gamepad_open[] asm("hid_gamepad_open");
 extern char const __attribute__((weak)) symbol_hid_host_device_close[] asm("hid_host_device_close");
 extern char const __attribute__((weak)) symbol_hid_host_device_get_params[] asm("hid_host_device_get_params");
 extern char const __attribute__((weak)) symbol_hid_host_device_get_raw_input_report_data[] asm("hid_host_device_get_raw_input_report_data");
 extern char const __attribute__((weak)) symbol_hid_host_device_open[] asm("hid_host_device_open");
 extern char const __attribute__((weak)) symbol_hid_host_device_start[] asm("hid_host_device_start");
+extern char const __attribute__((weak)) symbol_hid_host_device_stop[] asm("hid_host_device_stop");
+extern char const __attribute__((weak)) symbol_hid_host_get_device_info[] asm("hid_host_get_device_info");
+extern char const __attribute__((weak)) symbol_hid_host_get_report_descriptor[] asm("hid_host_get_report_descriptor");
 extern char const __attribute__((weak)) symbol_hid_host_handle_events[] asm("hid_host_handle_events");
 extern char const __attribute__((weak)) symbol_hid_host_install[] asm("hid_host_install");
+extern char const __attribute__((weak)) symbol_hid_layout_axis_directions[] asm("hid_layout_axis_directions");
+extern char const __attribute__((weak)) symbol_hid_layout_parse[] asm("hid_layout_parse");
+extern char const __attribute__((weak)) symbol_hid_layout_parse_all[] asm("hid_layout_parse_all");
+extern char const __attribute__((weak)) symbol_hid_layout_read[] asm("hid_layout_read");
+extern char const __attribute__((weak)) symbol_hid_layout_read_button[] asm("hid_layout_read_button");
+extern char const __attribute__((weak)) symbol_hid_layout_strip_report_id[] asm("hid_layout_strip_report_id");
+extern char const __attribute__((weak)) symbol_hid_layouts_best[] asm("hid_layouts_best");
 extern char const __attribute__((weak)) symbol_hub_dev_gone[] asm("hub_dev_gone");
 extern char const __attribute__((weak)) symbol_hub_dev_new[] asm("hub_dev_new");
 extern char const __attribute__((weak)) symbol_hub_install[] asm("hub_install");
@@ -4329,11 +4349,13 @@ extern char const __attribute__((weak)) symbol_usb_host_client_handle_events[] a
 extern char const __attribute__((weak)) symbol_usb_host_client_register[] asm("usb_host_client_register");
 extern char const __attribute__((weak)) symbol_usb_host_device_close[] asm("usb_host_device_close");
 extern char const __attribute__((weak)) symbol_usb_host_device_free_all[] asm("usb_host_device_free_all");
+extern char const __attribute__((weak)) symbol_usb_host_device_info[] asm("usb_host_device_info");
 extern char const __attribute__((weak)) symbol_usb_host_device_open[] asm("usb_host_device_open");
 extern char const __attribute__((weak)) symbol_usb_host_endpoint_clear[] asm("usb_host_endpoint_clear");
 extern char const __attribute__((weak)) symbol_usb_host_endpoint_flush[] asm("usb_host_endpoint_flush");
 extern char const __attribute__((weak)) symbol_usb_host_endpoint_halt[] asm("usb_host_endpoint_halt");
 extern char const __attribute__((weak)) symbol_usb_host_get_active_config_descriptor[] asm("usb_host_get_active_config_descriptor");
+extern char const __attribute__((weak)) symbol_usb_host_get_device_descriptor[] asm("usb_host_get_device_descriptor");
 extern char const __attribute__((weak)) symbol_usb_host_install[] asm("usb_host_install");
 extern char const __attribute__((weak)) symbol_usb_host_interface_claim[] asm("usb_host_interface_claim");
 extern char const __attribute__((weak)) symbol_usb_host_interface_release[] asm("usb_host_interface_release");
@@ -4389,6 +4411,7 @@ extern char const __attribute__((weak)) symbol_usbh_dev_enum_lock[] asm("usbh_de
 extern char const __attribute__((weak)) symbol_usbh_dev_enum_unlock[] asm("usbh_dev_enum_unlock");
 extern char const __attribute__((weak)) symbol_usbh_dev_get_addr[] asm("usbh_dev_get_addr");
 extern char const __attribute__((weak)) symbol_usbh_dev_get_config_desc[] asm("usbh_dev_get_config_desc");
+extern char const __attribute__((weak)) symbol_usbh_dev_get_desc[] asm("usbh_dev_get_desc");
 extern char const __attribute__((weak)) symbol_usbh_dev_get_info[] asm("usbh_dev_get_info");
 extern char const __attribute__((weak)) symbol_usbh_dev_get_root_port_hdl[] asm("usbh_dev_get_root_port_hdl");
 extern char const __attribute__((weak)) symbol_usbh_dev_set_addr[] asm("usbh_dev_set_addr");
@@ -6713,12 +6736,16 @@ static kbelf_builtin_sym const symbols[] = {
     { .name = "getc_unlocked", .vaddr = (size_t) symbol_getc_unlocked },
     { .name = "getenv", .vaddr = (size_t) symbol_getenv },
     { .name = "gettimeofday", .vaddr = (size_t) symbol_gettimeofday },
+    { .name = "gl_hidhost_gamepad", .vaddr = (size_t) symbol_gl_hidhost_gamepad },
     { .name = "gl_hidhost_init", .vaddr = (size_t) symbol_gl_hidhost_init },
+    { .name = "gl_hidhost_mouse", .vaddr = (size_t) symbol_gl_hidhost_mouse },
     { .name = "gl_hidhost_navigation_held", .vaddr = (size_t) symbol_gl_hidhost_navigation_held },
     { .name = "gl_hidhost_scancode_held", .vaddr = (size_t) symbol_gl_hidhost_scancode_held },
     { .name = "gl_input_get_queue", .vaddr = (size_t) symbol_gl_input_get_queue },
     { .name = "gl_input_init", .vaddr = (size_t) symbol_gl_input_init },
     { .name = "gl_input_read_action", .vaddr = (size_t) symbol_gl_input_read_action },
+    { .name = "gl_input_read_gamepad", .vaddr = (size_t) symbol_gl_input_read_gamepad },
+    { .name = "gl_input_read_mouse", .vaddr = (size_t) symbol_gl_input_read_mouse },
     { .name = "gl_input_read_navigation_key", .vaddr = (size_t) symbol_gl_input_read_navigation_key },
     { .name = "gl_input_read_scancode", .vaddr = (size_t) symbol_gl_input_read_scancode },
     { .name = "gmtime", .vaddr = (size_t) symbol_gmtime },
@@ -6856,13 +6883,29 @@ static kbelf_builtin_sym const symbols[] = {
     { .name = "heap_caps_realloc_default", .vaddr = (size_t) symbol_heap_caps_realloc_default },
     { .name = "hid_class_request_set_idle", .vaddr = (size_t) symbol_hid_class_request_set_idle },
     { .name = "hid_class_request_set_protocol", .vaddr = (size_t) symbol_hid_class_request_set_protocol },
+    { .name = "hid_class_request_set_report", .vaddr = (size_t) symbol_hid_class_request_set_report },
+    { .name = "hid_gamepad_close", .vaddr = (size_t) symbol_hid_gamepad_close },
+    { .name = "hid_gamepad_decode", .vaddr = (size_t) symbol_hid_gamepad_decode },
+    { .name = "hid_gamepad_find_quirk", .vaddr = (size_t) symbol_hid_gamepad_find_quirk },
+    { .name = "hid_gamepad_is_open", .vaddr = (size_t) symbol_hid_gamepad_is_open },
+    { .name = "hid_gamepad_open", .vaddr = (size_t) symbol_hid_gamepad_open },
     { .name = "hid_host_device_close", .vaddr = (size_t) symbol_hid_host_device_close },
     { .name = "hid_host_device_get_params", .vaddr = (size_t) symbol_hid_host_device_get_params },
     { .name = "hid_host_device_get_raw_input_report_data", .vaddr = (size_t) symbol_hid_host_device_get_raw_input_report_data },
     { .name = "hid_host_device_open", .vaddr = (size_t) symbol_hid_host_device_open },
     { .name = "hid_host_device_start", .vaddr = (size_t) symbol_hid_host_device_start },
+    { .name = "hid_host_device_stop", .vaddr = (size_t) symbol_hid_host_device_stop },
+    { .name = "hid_host_get_device_info", .vaddr = (size_t) symbol_hid_host_get_device_info },
+    { .name = "hid_host_get_report_descriptor", .vaddr = (size_t) symbol_hid_host_get_report_descriptor },
     { .name = "hid_host_handle_events", .vaddr = (size_t) symbol_hid_host_handle_events },
     { .name = "hid_host_install", .vaddr = (size_t) symbol_hid_host_install },
+    { .name = "hid_layout_axis_directions", .vaddr = (size_t) symbol_hid_layout_axis_directions },
+    { .name = "hid_layout_parse", .vaddr = (size_t) symbol_hid_layout_parse },
+    { .name = "hid_layout_parse_all", .vaddr = (size_t) symbol_hid_layout_parse_all },
+    { .name = "hid_layout_read", .vaddr = (size_t) symbol_hid_layout_read },
+    { .name = "hid_layout_read_button", .vaddr = (size_t) symbol_hid_layout_read_button },
+    { .name = "hid_layout_strip_report_id", .vaddr = (size_t) symbol_hid_layout_strip_report_id },
+    { .name = "hid_layouts_best", .vaddr = (size_t) symbol_hid_layouts_best },
     { .name = "hub_dev_gone", .vaddr = (size_t) symbol_hub_dev_gone },
     { .name = "hub_dev_new", .vaddr = (size_t) symbol_hub_dev_new },
     { .name = "hub_install", .vaddr = (size_t) symbol_hub_install },
@@ -8888,11 +8931,13 @@ static kbelf_builtin_sym const symbols[] = {
     { .name = "usb_host_client_register", .vaddr = (size_t) symbol_usb_host_client_register },
     { .name = "usb_host_device_close", .vaddr = (size_t) symbol_usb_host_device_close },
     { .name = "usb_host_device_free_all", .vaddr = (size_t) symbol_usb_host_device_free_all },
+    { .name = "usb_host_device_info", .vaddr = (size_t) symbol_usb_host_device_info },
     { .name = "usb_host_device_open", .vaddr = (size_t) symbol_usb_host_device_open },
     { .name = "usb_host_endpoint_clear", .vaddr = (size_t) symbol_usb_host_endpoint_clear },
     { .name = "usb_host_endpoint_flush", .vaddr = (size_t) symbol_usb_host_endpoint_flush },
     { .name = "usb_host_endpoint_halt", .vaddr = (size_t) symbol_usb_host_endpoint_halt },
     { .name = "usb_host_get_active_config_descriptor", .vaddr = (size_t) symbol_usb_host_get_active_config_descriptor },
+    { .name = "usb_host_get_device_descriptor", .vaddr = (size_t) symbol_usb_host_get_device_descriptor },
     { .name = "usb_host_install", .vaddr = (size_t) symbol_usb_host_install },
     { .name = "usb_host_interface_claim", .vaddr = (size_t) symbol_usb_host_interface_claim },
     { .name = "usb_host_interface_release", .vaddr = (size_t) symbol_usb_host_interface_release },
@@ -8948,6 +8993,7 @@ static kbelf_builtin_sym const symbols[] = {
     { .name = "usbh_dev_enum_unlock", .vaddr = (size_t) symbol_usbh_dev_enum_unlock },
     { .name = "usbh_dev_get_addr", .vaddr = (size_t) symbol_usbh_dev_get_addr },
     { .name = "usbh_dev_get_config_desc", .vaddr = (size_t) symbol_usbh_dev_get_config_desc },
+    { .name = "usbh_dev_get_desc", .vaddr = (size_t) symbol_usbh_dev_get_desc },
     { .name = "usbh_dev_get_info", .vaddr = (size_t) symbol_usbh_dev_get_info },
     { .name = "usbh_dev_get_root_port_hdl", .vaddr = (size_t) symbol_usbh_dev_get_root_port_hdl },
     { .name = "usbh_dev_set_addr", .vaddr = (size_t) symbol_usbh_dev_set_addr },
@@ -9125,6 +9171,6 @@ static kbelf_builtin_sym const symbols[] = {
 
 kbelf_builtin_lib const app_elf_lib_all = {
     .path        = "liball.so",
-    .symbols_len = 4557,
+    .symbols_len = 4580,
     .symbols     = symbols,
 };

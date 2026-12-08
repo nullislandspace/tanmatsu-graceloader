@@ -7,6 +7,7 @@ idf_component_register(
     PRIV_REQUIRES
         badge-bsp
         usb_host_hid
+        hid-host
         freertos
         esp_common
         log

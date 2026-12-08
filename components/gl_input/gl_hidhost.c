@@ -17,6 +17,11 @@
 //   * Public API renamed to gl_hidhost_* and a one-shot, idempotent
 //     init that spawns its own pump task — apps and the loader don't
 //     need to call handle_hid_events() themselves.
+//   * Boot protocol mice: running totals of movement, wheel and button
+//     presses for gl_input_read_mouse.
+//   * Gamepads (non-boot interfaces whose report descriptor badgeteam/
+//     hid-host accepts as a gamepad): sticks, triggers, buttons and press
+//     counts for gl_input_read_gamepad.
 
 #include <string.h>
 #include "esp_log.h"
@@ -27,6 +32,8 @@
 #include "usb/hid_host.h"
 #include "usb/hid_usage_keyboard.h"
 #include "usb/hid_usage_mouse.h"
+#include "hid_gamepad.h"
+#include "hid_layout.h"
 
 #include "bsp/input.h"
 #include "bsp/power.h"
@@ -406,6 +413,194 @@ typedef struct {
 
 static const char *hid_proto_name_str[] = { "NONE", "KEYBOARD", "MOUSE" };
 
+// ---- Mouse -------------------------------------------------------------
+//
+// Written by the HID host's task on each report, read by the app through
+// gl_input_read_mouse: totals, so the app never misses what happened
+// between two of its reads.
+
+static portMUX_TYPE     mouse_lock  = portMUX_INITIALIZER_UNLOCKED;
+static gl_input_mouse_t mouse_state = {0};
+
+static void mouse_connected(bool connected) {
+    portENTER_CRITICAL(&mouse_lock);
+    mouse_state.connected = connected;
+    mouse_state.buttons   = 0;
+    portEXIT_CRITICAL(&mouse_lock);
+}
+
+static void hid_host_mouse_report_callback(const uint8_t *const data, const int length) {
+    if (length < (int)sizeof(hid_mouse_input_report_boot_t)) {
+        return;
+    }
+    const hid_mouse_input_report_boot_t *m = (const hid_mouse_input_report_boot_t *)data;
+    uint8_t buttons = m->buttons.val & (GL_INPUT_MOUSE_LEFT | GL_INPUT_MOUSE_RIGHT | GL_INPUT_MOUSE_MIDDLE);
+    // A boot report is three bytes; most mice send the wheel as a fourth.
+    int8_t wheel = length >= 4 ? (int8_t)data[3] : 0;
+
+    portENTER_CRITICAL(&mouse_lock);
+    uint8_t pressed = buttons & ~mouse_state.buttons;
+    for (int b = 0; b < 3; b++) {
+        if (pressed & (1 << b)) {
+            mouse_state.presses[b]++;
+        }
+    }
+    mouse_state.connected = true;
+    mouse_state.buttons   = buttons;
+    // Unsigned, so the totals wrap around instead of overflowing.
+    mouse_state.x     = (int32_t)((uint32_t)mouse_state.x + (uint32_t)(int32_t)m->x_displacement);
+    mouse_state.y     = (int32_t)((uint32_t)mouse_state.y + (uint32_t)(int32_t)m->y_displacement);
+    mouse_state.wheel = (int32_t)((uint32_t)mouse_state.wheel + (uint32_t)(int32_t)wheel);
+    portEXIT_CRITICAL(&mouse_lock);
+}
+
+void gl_hidhost_mouse(gl_input_mouse_t *out) {
+    portENTER_CRITICAL(&mouse_lock);
+    *out = mouse_state;
+    portEXIT_CRITICAL(&mouse_lock);
+}
+
+// ---- Gamepad -----------------------------------------------------------
+//
+// One gamepad at a time: the first non-boot interface whose report
+// descriptor hid_gamepad_open accepts. Its layout is learned in the event
+// pump's task and used in the HID host's; pad_dev is set last, under the
+// lock, and a report is decoded only for that device.
+
+static portMUX_TYPE             pad_lock  = portMUX_INITIALIZER_UNLOCKED;
+static gl_input_gamepad_t       pad_state = {0};
+static hid_gamepad_t            pad       = {0};
+static hid_host_device_handle_t pad_dev   = NULL;
+
+// Which descriptor button number each GL_INPUT_PAD_* name is. HID numbers a
+// pad's buttons but never names them; this follows a Stadia controller,
+// which names all of them (as tanmatsu-lara's badge_hid does).
+static const struct {
+    uint8_t  usage;  // Button n in the descriptor
+    uint32_t bit;
+} pad_button_names[] = {
+    {1, GL_INPUT_PAD_A},       {2, GL_INPUT_PAD_B},      {4, GL_INPUT_PAD_X},  {5, GL_INPUT_PAD_Y},
+    {11, GL_INPUT_PAD_SELECT}, {12, GL_INPUT_PAD_START}, {14, GL_INPUT_PAD_L1}, {15, GL_INPUT_PAD_R1},
+    {7, GL_INPUT_PAD_L2},      {8, GL_INPUT_PAD_R2},     {20, GL_INPUT_PAD_L3}, {19, GL_INPUT_PAD_R3},
+    {13, GL_INPUT_PAD_HOME},
+};
+
+// An axis as -127 .. 127 with 0 in the middle, whatever range the pad
+// reports in; one the pad does not have reads as centred.
+static int8_t pad_axis(const uint8_t *data, int length, const hid_field_t *field) {
+    if (!field->present || field->logical_max <= field->logical_min) {
+        return 0;
+    }
+    int32_t v = hid_layout_read(data, length, field);
+    if (v < field->logical_min) v = field->logical_min;
+    if (v > field->logical_max) v = field->logical_max;
+    int64_t const span = (int64_t)field->logical_max - field->logical_min;
+    int32_t       c    = (int32_t)(((int64_t)(v - field->logical_min) * 254 + span / 2) / span) - 127;
+    return (int8_t)c;
+}
+
+// A trigger as 0 .. 255; 0 when the pad has none.
+static uint8_t pad_trigger(const uint8_t *data, int length, const hid_field_t *field) {
+    return field->present ? (uint8_t)(pad_axis(data, length, field) + 127) : 0;
+}
+
+static void pad_disconnected(void) {
+    portENTER_CRITICAL(&pad_lock);
+    pad_dev             = NULL;
+    pad_state.connected = false;
+    pad_state.buttons   = 0;
+    pad_state.lx = pad_state.ly = pad_state.rx = pad_state.ry = 0;
+    pad_state.lt = pad_state.rt = 0;
+    portEXIT_CRITICAL(&pad_lock);
+    hid_gamepad_close(&pad);
+}
+
+static void hid_host_gamepad_report_callback(const uint8_t *const data, const int length) {
+    hid_gamepad_state_t st;
+    if (!hid_gamepad_decode(&pad, data, length, &st)) {
+        return;  // a report for some other part of the device
+    }
+    uint32_t buttons = 0;
+    for (size_t i = 0; i < sizeof(pad_button_names) / sizeof(pad_button_names[0]); i++) {
+        if (st.usage_buttons & (1u << (pad_button_names[i].usage - 1))) {
+            buttons |= pad_button_names[i].bit;
+        }
+    }
+    if (st.dpad_up) buttons |= GL_INPUT_PAD_UP;
+    if (st.dpad_down) buttons |= GL_INPUT_PAD_DOWN;
+    if (st.dpad_left) buttons |= GL_INPUT_PAD_LEFT;
+    if (st.dpad_right) buttons |= GL_INPUT_PAD_RIGHT;
+
+    const uint8_t *body = data;
+    int            left = length;
+    int8_t         lx = 0, ly = 0, rx = 0, ry = 0;
+    uint8_t        lt = 0, rt = 0;
+    if (hid_layout_strip_report_id(&pad.layout, &body, &left)) {
+        // The right stick sits in z and rz on most pads, in rx and ry on the rest.
+        const hid_field_t *fx = pad.layout.z.present ? &pad.layout.z : &pad.layout.rx;
+        const hid_field_t *fy = pad.layout.rz.present ? &pad.layout.rz : &pad.layout.ry;
+        lx = pad_axis(body, left, &pad.layout.x);
+        ly = pad_axis(body, left, &pad.layout.y);
+        rx = pad_axis(body, left, fx);
+        ry = pad_axis(body, left, fy);
+        lt = pad_trigger(body, left, &pad.layout.brake);
+        rt = pad_trigger(body, left, &pad.layout.accelerator);
+    }
+
+    portENTER_CRITICAL(&pad_lock);
+    uint32_t const pressed = buttons & ~pad_state.buttons;
+    for (int b = 0; b < GL_INPUT_PAD_BUTTONS; b++) {
+        if (pressed & (1u << b)) {
+            pad_state.presses[b]++;
+        }
+    }
+    pad_state.buttons = buttons;
+    pad_state.lx = lx, pad_state.ly = ly, pad_state.rx = rx, pad_state.ry = ry;
+    pad_state.lt = lt, pad_state.rt = rt;
+    portEXIT_CRITICAL(&pad_lock);
+}
+
+// A non-boot interface just started: a gamepad, if its descriptor says so.
+static void pad_try_open(hid_host_device_handle_t dev) {
+    if (pad_dev != NULL) {
+        return;  // one at a time
+    }
+    hid_host_dev_info_t info = {0};
+    if (hid_host_get_device_info(dev, &info) != ESP_OK) {
+        return;
+    }
+    size_t         desc_len = 0;
+    const uint8_t *desc     = hid_host_get_report_descriptor(dev, &desc_len);
+    if (desc == NULL || !hid_gamepad_open(&pad, desc, desc_len, info.VID, info.PID)) {
+        return;  // a consumer-control interface of a keyboard, and the like
+    }
+    // Some pads say nothing until they are asked to start reporting.
+    const hid_gamepad_quirk_t *quirk = pad.quirk;
+    if (quirk != NULL && quirk->enable_report != NULL) {
+        uint8_t enable[8]  = {0};
+        size_t  enable_len = quirk->enable_report_length;
+        if (enable_len > sizeof(enable)) {
+            enable_len = sizeof(enable);
+        }
+        memcpy(enable, quirk->enable_report, enable_len);
+        ESP_LOGI(TAG, "%s needs a nudge before it reports, sending it", quirk->name);
+        hid_class_request_set_report(dev, HID_REPORT_TYPE_FEATURE, quirk->enable_report_id, enable, enable_len);
+    }
+    ESP_LOGI(TAG, "Gamepad %04X:%04X", info.VID, info.PID);
+    portENTER_CRITICAL(&pad_lock);
+    pad_state.connected = true;
+    pad_state.vid       = info.VID;
+    pad_state.pid       = info.PID;
+    pad_dev             = dev;
+    portEXIT_CRITICAL(&pad_lock);
+}
+
+void gl_hidhost_gamepad(gl_input_gamepad_t *out) {
+    portENTER_CRITICAL(&pad_lock);
+    *out = pad_state;
+    portEXIT_CRITICAL(&pad_lock);
+}
+
 static inline bool key_in_set(const uint8_t *src, uint8_t key, unsigned length) {
     for (unsigned i = 0; i < length; i++) {
         if (src[i] == key) {
@@ -467,9 +662,13 @@ static void hid_host_interface_callback(hid_host_device_handle_t dev,
             if (dev_params.sub_class == HID_SUBCLASS_BOOT_INTERFACE &&
                 dev_params.proto     == HID_PROTOCOL_KEYBOARD) {
                 hid_host_keyboard_report_callback(data, data_length);
+            } else if (dev_params.sub_class == HID_SUBCLASS_BOOT_INTERFACE &&
+                       dev_params.proto     == HID_PROTOCOL_MOUSE) {
+                hid_host_mouse_report_callback(data, data_length);
+            } else if (dev == pad_dev) {
+                hid_host_gamepad_report_callback(data, data_length);
             }
-            // Mouse and generic devices: ignored for now (no gl_input
-            // pointer surface yet). Plug-in extension point.
+            // Other devices: ignored for now. Plug-in extension point.
             break;
 
         case HID_HOST_INTERFACE_EVENT_DISCONNECTED:
@@ -481,6 +680,12 @@ static void hid_host_interface_callback(hid_host_device_handle_t dev,
             memset(held_keys, 0, sizeof(held_keys));
             held_modifier = 0;
             portEXIT_CRITICAL(&held_lock);
+            if (dev_params.proto == HID_PROTOCOL_MOUSE) {
+                mouse_connected(false);
+            }
+            if (dev == pad_dev) {
+                pad_disconnected();
+            }
             break;
 
         case HID_HOST_INTERFACE_EVENT_TRANSFER_ERROR:
@@ -509,7 +714,19 @@ static void hid_host_device_event(hid_host_device_handle_t dev,
             .callback_arg = NULL,
         };
 
-        if (dev_params.proto != HID_PROTOCOL_NONE) {
+        if (dev_params.proto == HID_PROTOCOL_NONE) {
+            // Not a boot keyboard or mouse: a gamepad, perhaps. Opened in
+            // report protocol, its own, and kept only if it is one.
+            if (pad_dev == NULL && hid_host_device_open(dev, &dev_config) == ESP_OK) {
+                if (hid_host_device_start(dev) == ESP_OK) {
+                    pad_try_open(dev);
+                }
+                if (pad_dev != dev) {
+                    hid_host_device_stop(dev);
+                    hid_host_device_close(dev);
+                }
+            }
+        } else {
             ESP_ERROR_CHECK(hid_host_device_open(dev, &dev_config));
             if (dev_params.sub_class == HID_SUBCLASS_BOOT_INTERFACE) {
                 ESP_ERROR_CHECK(hid_class_request_set_protocol(dev, HID_REPORT_PROTOCOL_BOOT));
@@ -518,6 +735,10 @@ static void hid_host_device_event(hid_host_device_handle_t dev,
                 }
             }
             ESP_ERROR_CHECK(hid_host_device_start(dev));
+            if (dev_params.sub_class == HID_SUBCLASS_BOOT_INTERFACE &&
+                dev_params.proto     == HID_PROTOCOL_MOUSE) {
+                mouse_connected(true);
+            }
         }
     }
 }
@@ -605,8 +826,11 @@ esp_err_t gl_hidhost_init(void) {
         return ESP_ERR_NO_MEM;
     }
 
+    // The pump opens devices, and for a gamepad parses its report
+    // descriptor: hid_layout_parse alone keeps about 2 KB of layouts on
+    // the stack. 2560 bytes overflowed as a pad connected.
     ok = xTaskCreatePinnedToCore(event_pump_task, "gl_hid_pump",
-                                 2560, NULL, 3, NULL, 0);
+                                 6144, NULL, 3, NULL, 0);
     if (ok != pdTRUE) {
         return ESP_FAIL;
     }
