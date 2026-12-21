@@ -22,7 +22,8 @@
 //   * Keyboards that carry a pointing device on the same interface,
 //     told apart by report ID (the MNT Pocket Reform's trackball): kept
 //     in report protocol, since in boot protocol such a keyboard sends
-//     only its keys. Both halves feed the keyboard and mouse state above.
+//     only its keys. Both halves feed the keyboard and mouse state above,
+//     except for the sideways scroll such a device can send.
 //   * Gamepads (non-boot interfaces whose report descriptor badgeteam/
 //     hid-host accepts as a gamepad): sticks, triggers, buttons and press
 //     counts for gl_input_read_gamepad.
@@ -471,6 +472,42 @@ static void hid_host_mouse_report_callback(const uint8_t *const data, const int 
 // keyboard, but in boot protocol such a device sends only the keyboard
 // report, so it stays in report protocol and each report goes where its
 // ID says. One such device at a time.
+//
+// What an app sees from such a device is what it sees from a separate USB
+// keyboard and a separate USB mouse: the keys go into the merged event
+// queue and into the polled gl_input_read_scancode /
+// gl_input_read_navigation_key state, the pointing device into
+// gl_input_read_mouse. Nothing below is specific to the Pocket Reform.
+//
+// The limits, none of which can lose more than the input they drop:
+//   * Only the keys and one pointing report of the interface are used.
+//     Any other report on it (consumer keys, a gamepad half, a feature
+//     report) is dropped, and the pointing buttons are the first three in
+//     that report rather than the ones its usages name: true for the
+//     Pocket Reform, which lists buttons 1, 2 and 3 first.
+//   * The Pocket Reform reports its trackball in two modes and only the
+//     cursor mode is followed here. Rotation normally goes into x and y as
+//     pointer movement. While its scroll key is held, or after middle and
+//     scroll have toggled that mode, the same firmware instead sends x and
+//     y as zero, the vertical rotation as wheel and the horizontal one as
+//     AC Pan (usage page 0x00, usage 0x0238), which is not read here:
+//     gl_input_mouse_t has no field for it, and one cannot be added to
+//     that struct without the loader writing past the smaller copy an app
+//     built against the older header passes in. So keys and cursor mode
+//     are complete, vertical scrolling works, sideways scrolling is
+//     dropped.
+//   * The scroll frames still carry the held buttons, so a click held
+//     while scrolling is seen; only its sideways motion is not.
+//   * The Pocket Reform sends no report at all for the middle and scroll
+//     press that toggles its scroll mode, so that middle click is missing
+//     from presses[] too. That is the firmware of the keyboard, not this
+//     driver.
+//   * The pointing half needs report protocol. It is asked for once and
+//     not insisted on: a device that refuses it keeps sending only keys,
+//     and its pointing device stays unseen.
+//   * The keyboard half is read as the boot keyboard report behind its ID,
+//     eight bytes, as TinyUSB and most others send it. A keyboard that
+//     puts its keys somewhere else in report protocol is not followed.
 
 static void hid_host_keyboard_report_callback(const uint8_t *const data, const int length);
 
