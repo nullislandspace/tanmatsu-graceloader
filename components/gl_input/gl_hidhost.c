@@ -19,6 +19,10 @@
 //     need to call handle_hid_events() themselves.
 //   * Boot protocol mice: running totals of movement, wheel and button
 //     presses for gl_input_read_mouse.
+//   * Keyboards that carry a pointing device on the same interface,
+//     told apart by report ID (the MNT Pocket Reform's trackball): kept
+//     in report protocol, since in boot protocol such a keyboard sends
+//     only its keys. Both halves feed the keyboard and mouse state above.
 //   * Gamepads (non-boot interfaces whose report descriptor badgeteam/
 //     hid-host accepts as a gamepad): sticks, triggers, buttons and press
 //     counts for gl_input_read_gamepad.
@@ -429,15 +433,9 @@ static void mouse_connected(bool connected) {
     portEXIT_CRITICAL(&mouse_lock);
 }
 
-static void hid_host_mouse_report_callback(const uint8_t *const data, const int length) {
-    if (length < (int)sizeof(hid_mouse_input_report_boot_t)) {
-        return;
-    }
-    const hid_mouse_input_report_boot_t *m = (const hid_mouse_input_report_boot_t *)data;
-    uint8_t buttons = m->buttons.val & (GL_INPUT_MOUSE_LEFT | GL_INPUT_MOUSE_RIGHT | GL_INPUT_MOUSE_MIDDLE);
-    // A boot report is three bytes; most mice send the wheel as a fourth.
-    int8_t wheel = length >= 4 ? (int8_t)data[3] : 0;
-
+// One report's worth of mouse: buttons as GL_INPUT_MOUSE_* bits, and the
+// movement since the last report.
+static void mouse_add(uint8_t buttons, int32_t dx, int32_t dy, int32_t wheel) {
     portENTER_CRITICAL(&mouse_lock);
     uint8_t pressed = buttons & ~mouse_state.buttons;
     for (int b = 0; b < 3; b++) {
@@ -448,10 +446,120 @@ static void hid_host_mouse_report_callback(const uint8_t *const data, const int 
     mouse_state.connected = true;
     mouse_state.buttons   = buttons;
     // Unsigned, so the totals wrap around instead of overflowing.
-    mouse_state.x     = (int32_t)((uint32_t)mouse_state.x + (uint32_t)(int32_t)m->x_displacement);
-    mouse_state.y     = (int32_t)((uint32_t)mouse_state.y + (uint32_t)(int32_t)m->y_displacement);
-    mouse_state.wheel = (int32_t)((uint32_t)mouse_state.wheel + (uint32_t)(int32_t)wheel);
+    mouse_state.x     = (int32_t)((uint32_t)mouse_state.x + (uint32_t)dx);
+    mouse_state.y     = (int32_t)((uint32_t)mouse_state.y + (uint32_t)dy);
+    mouse_state.wheel = (int32_t)((uint32_t)mouse_state.wheel + (uint32_t)wheel);
     portEXIT_CRITICAL(&mouse_lock);
+}
+
+static void hid_host_mouse_report_callback(const uint8_t *const data, const int length) {
+    if (length < (int)sizeof(hid_mouse_input_report_boot_t)) {
+        return;
+    }
+    const hid_mouse_input_report_boot_t *m = (const hid_mouse_input_report_boot_t *)data;
+    uint8_t buttons = m->buttons.val & (GL_INPUT_MOUSE_LEFT | GL_INPUT_MOUSE_RIGHT | GL_INPUT_MOUSE_MIDDLE);
+    // A boot report is three bytes; most mice send the wheel as a fourth.
+    int8_t wheel = length >= 4 ? (int8_t)data[3] : 0;
+    mouse_add(buttons, m->x_displacement, m->y_displacement, wheel);
+}
+
+// ---- Keyboard and mouse on one interface ------------------------------
+//
+// Some keyboards report their trackball or touchpad through the keyboard's
+// own interface, with a report ID in front of each report: the MNT Pocket
+// Reform does (keyboard 1, mouse 2). The interface says it is a boot
+// keyboard, but in boot protocol such a device sends only the keyboard
+// report, so it stays in report protocol and each report goes where its
+// ID says. One such device at a time.
+
+static void hid_host_keyboard_report_callback(const uint8_t *const data, const int length);
+
+static hid_host_device_handle_t combo_dev = NULL;
+static hid_layout_t             combo_mouse;   // the mouse report
+static uint8_t                  combo_kbd_id;  // the keyboard report's ID
+
+// The report ID of the report that holds keys (usage page 7), or 0. A walk
+// over the short items: the layout parser does not record keyboard reports.
+static uint8_t keyboard_report_id(const uint8_t *d, size_t n) {
+    uint32_t page = 0;
+    uint8_t  id   = 0;
+    for (size_t i = 0; i < n;) {
+        uint8_t const b = d[i];
+        if (b == 0xFE) {  // a long item: skip it
+            if (i + 1 >= n) break;
+            i += 3 + d[i + 1];
+            continue;
+        }
+        size_t const size = (b & 3) == 3 ? 4 : (b & 3);
+        if (i + 1 + size > n) break;
+        uint32_t v = 0;
+        for (size_t k = 0; k < size; k++) v |= (uint32_t)d[i + 1 + k] << (8 * k);
+        switch (b & 0xFC) {
+            case 0x04: page = v; break;          // Usage Page
+            case 0x84: id = (uint8_t)v; break;   // Report ID
+            case 0x80:                           // Input
+                if (page == 0x07) return id;
+                break;
+            default: break;
+        }
+        i += 1 + size;
+    }
+    return 0;
+}
+
+// Whether a boot keyboard that was just opened also describes a mouse
+// through another report ID. Fills combo_mouse and combo_kbd_id if so.
+static bool combo_detect(hid_host_device_handle_t dev) {
+    size_t         len  = 0;
+    const uint8_t *desc = hid_host_get_report_descriptor(dev, &len);
+    if (desc == NULL) {
+        return false;
+    }
+    uint8_t const kbd = keyboard_report_id(desc, len);
+    if (kbd == 0) {
+        return false;  // no report IDs: a plain boot keyboard
+    }
+    // Static, not on the pump's stack: about 2 KB.
+    static hid_layouts_t layouts;
+    if (!hid_layout_parse_all(desc, len, &layouts)) {
+        return false;
+    }
+    for (int r = 0; r < layouts.count; r++) {
+        const hid_layout_t *l = &layouts.report[r];
+        if (l->report_id != 0 && l->report_id != kbd && l->x.present && l->x.relative && l->y.present &&
+            l->y.relative && l->buttons.present) {
+            combo_mouse  = *l;
+            combo_kbd_id = kbd;
+            return true;
+        }
+    }
+    return false;
+}
+
+static void combo_report(const uint8_t *data, int length) {
+    if (length < 1) {
+        return;
+    }
+    if (data[0] == combo_kbd_id) {
+        // Report protocol, but the same eight bytes as a boot report
+        // after the ID, as TinyUSB's keyboard report and most others are.
+        hid_host_keyboard_report_callback(data + 1, length - 1);
+        return;
+    }
+    const uint8_t *body = data;
+    int            left = length;
+    if (!hid_layout_strip_report_id(&combo_mouse, &body, &left)) {
+        return;  // consumer keys, a gamepad report, and the like
+    }
+    uint8_t buttons = 0;
+    for (int b = 0; b < 3; b++) {
+        if (hid_layout_read_button(body, left, &combo_mouse, (uint16_t)b)) {
+            buttons |= (uint8_t)(1 << b);
+        }
+    }
+    int32_t const wheel = combo_mouse.wheel.present ? hid_layout_read(body, left, &combo_mouse.wheel) : 0;
+    mouse_add(buttons, hid_layout_read(body, left, &combo_mouse.x), hid_layout_read(body, left, &combo_mouse.y),
+              wheel);
 }
 
 void gl_hidhost_mouse(gl_input_mouse_t *out) {
@@ -659,8 +767,10 @@ static void hid_host_interface_callback(hid_host_device_handle_t dev,
             ESP_ERROR_CHECK(hid_host_device_get_raw_input_report_data(dev, data,
                                                                      sizeof(data),
                                                                      &data_length));
-            if (dev_params.sub_class == HID_SUBCLASS_BOOT_INTERFACE &&
-                dev_params.proto     == HID_PROTOCOL_KEYBOARD) {
+            if (dev == combo_dev) {
+                combo_report(data, (int)data_length);
+            } else if (dev_params.sub_class == HID_SUBCLASS_BOOT_INTERFACE &&
+                       dev_params.proto     == HID_PROTOCOL_KEYBOARD) {
                 hid_host_keyboard_report_callback(data, data_length);
             } else if (dev_params.sub_class == HID_SUBCLASS_BOOT_INTERFACE &&
                        dev_params.proto     == HID_PROTOCOL_MOUSE) {
@@ -681,6 +791,10 @@ static void hid_host_interface_callback(hid_host_device_handle_t dev,
             held_modifier = 0;
             portEXIT_CRITICAL(&held_lock);
             if (dev_params.proto == HID_PROTOCOL_MOUSE) {
+                mouse_connected(false);
+            }
+            if (dev == combo_dev) {
+                combo_dev = NULL;
                 mouse_connected(false);
             }
             if (dev == pad_dev) {
@@ -728,16 +842,31 @@ static void hid_host_device_event(hid_host_device_handle_t dev,
             }
         } else {
             ESP_ERROR_CHECK(hid_host_device_open(dev, &dev_config));
-            if (dev_params.sub_class == HID_SUBCLASS_BOOT_INTERFACE) {
-                ESP_ERROR_CHECK(hid_class_request_set_protocol(dev, HID_REPORT_PROTOCOL_BOOT));
-                if (dev_params.proto == HID_PROTOCOL_KEYBOARD) {
-                    ESP_ERROR_CHECK(hid_class_request_set_idle(dev, 0, 0));
+            if (combo_dev == NULL && dev_params.sub_class == HID_SUBCLASS_BOOT_INTERFACE &&
+                dev_params.proto == HID_PROTOCOL_KEYBOARD && combo_detect(dev)) {
+                // Report protocol is the default after a reset; asked for
+                // anyway, and a device that refuses it is not fatal.
+                if (hid_class_request_set_protocol(dev, HID_REPORT_PROTOCOL_REPORT) != ESP_OK) {
+                    ESP_LOGW(TAG, "keyboard with a mouse refused report protocol");
                 }
-            }
-            ESP_ERROR_CHECK(hid_host_device_start(dev));
-            if (dev_params.sub_class == HID_SUBCLASS_BOOT_INTERFACE &&
-                dev_params.proto     == HID_PROTOCOL_MOUSE) {
+                hid_class_request_set_idle(dev, 0, 0);
+                ESP_ERROR_CHECK(hid_host_device_start(dev));
+                ESP_LOGI(TAG, "keyboard with a mouse: keys in report %u, mouse in report %u",
+                         (unsigned)combo_kbd_id, (unsigned)combo_mouse.report_id);
+                combo_dev = dev;
                 mouse_connected(true);
+            } else {
+                if (dev_params.sub_class == HID_SUBCLASS_BOOT_INTERFACE) {
+                    ESP_ERROR_CHECK(hid_class_request_set_protocol(dev, HID_REPORT_PROTOCOL_BOOT));
+                    if (dev_params.proto == HID_PROTOCOL_KEYBOARD) {
+                        ESP_ERROR_CHECK(hid_class_request_set_idle(dev, 0, 0));
+                    }
+                }
+                ESP_ERROR_CHECK(hid_host_device_start(dev));
+                if (dev_params.sub_class == HID_SUBCLASS_BOOT_INTERFACE &&
+                    dev_params.proto     == HID_PROTOCOL_MOUSE) {
+                    mouse_connected(true);
+                }
             }
         }
     }
