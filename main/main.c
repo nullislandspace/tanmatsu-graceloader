@@ -51,6 +51,28 @@ const char* graceloader_get_install_basepath(void) {
     return install_basepath;
 }
 
+// Switch the single USB PHY between debug (0) and device (1) mode.
+// The caller must have uninstalled whatever stack owned the PHY before
+// calling this (usb_serial_jtag_driver_uninstall() for the debug console,
+// tinyusb_driver_uninstall() for a device stack).
+bool graceloader_usb_phy_select(int device) {
+    if (device != 0 && device != 1) {
+        ESP_LOGE(TAG, "graceloader_usb_phy_select: invalid device %d", device);
+        return false;
+    }
+    const usb_serial_jtag_pull_override_vals_t override_disable_usb = {
+        .dm_pd = true, .dm_pu = false, .dp_pd = true, .dp_pu = false};
+    const usb_serial_jtag_pull_override_vals_t override_enable_usb = {
+        .dm_pd = false, .dm_pu = false, .dp_pd = false, .dp_pu = true};
+    usb_serial_jtag_ll_phy_enable_pull_override(&override_disable_usb);
+    usb_serial_jtag_ll_phy_select(device);
+    vTaskDelay(pdMS_TO_TICKS(500));
+    usb_serial_jtag_ll_phy_enable_pull_override(&override_enable_usb);
+    usb_serial_jtag_ll_phy_disable_pull_override();
+    ESP_LOGI(TAG, "USB PHY switched to %s mode", device ? "device" : "flash/monitor");
+    return true;
+}
+
 // Restart the device back to the launcher
 static void restart_to_launcher(void) {
     ESP_LOGI(TAG, "Restarting to launcher...");
@@ -80,16 +102,7 @@ void app_main(void) {
     }
 
     // Switch USB from badgelink mode to flash/monitor mode
-    const usb_serial_jtag_pull_override_vals_t override_disable_usb = {
-        .dm_pd = true, .dm_pu = false, .dp_pd = true, .dp_pu = false};
-    const usb_serial_jtag_pull_override_vals_t override_enable_usb = {
-        .dm_pd = false, .dm_pu = false, .dp_pd = false, .dp_pu = true};
-    usb_serial_jtag_ll_phy_enable_pull_override(&override_disable_usb);
-    usb_serial_jtag_ll_phy_select(0);
-    vTaskDelay(pdMS_TO_TICKS(500));
-    usb_serial_jtag_ll_phy_enable_pull_override(&override_enable_usb);
-    usb_serial_jtag_ll_phy_disable_pull_override();
-    ESP_LOGI(TAG, "USB switched to flash/monitor mode");
+    graceloader_usb_phy_select(0);
     //vTaskDelay(pdMS_TO_TICKS(8000));
 
     // 1. Mount internal flash filesystem at /int

@@ -2208,6 +2208,7 @@ extern char const __attribute__((weak)) symbol_gpio_uninstall_isr_service[] asm(
 extern char const __attribute__((weak)) symbol_graceloader_apply_timezone[] asm("graceloader_apply_timezone");
 extern char const __attribute__((weak)) symbol_graceloader_display_register_callbacks[] asm("graceloader_display_register_callbacks");
 extern char const __attribute__((weak)) symbol_graceloader_get_install_basepath[] asm("graceloader_get_install_basepath");
+extern char const __attribute__((weak)) symbol_graceloader_usb_phy_select[] asm("graceloader_usb_phy_select");
 extern char const __attribute__((weak)) symbol_h264_dma_hal_cfg_bs_dsc[] asm("h264_dma_hal_cfg_bs_dsc");
 extern char const __attribute__((weak)) symbol_h264_dma_hal_cfg_db12_4_dsc[] asm("h264_dma_hal_cfg_db12_4_dsc");
 extern char const __attribute__((weak)) symbol_h264_dma_hal_cfg_dbtmp_dsc[] asm("h264_dma_hal_cfg_dbtmp_dsc");
@@ -6790,6 +6791,7 @@ static kbelf_builtin_sym const symbols[] = {
     { .name = "graceloader_apply_timezone", .vaddr = (size_t) symbol_graceloader_apply_timezone },
     { .name = "graceloader_display_register_callbacks", .vaddr = (size_t) symbol_graceloader_display_register_callbacks },
     { .name = "graceloader_get_install_basepath", .vaddr = (size_t) symbol_graceloader_get_install_basepath },
+    { .name = "graceloader_usb_phy_select", .vaddr = (size_t) symbol_graceloader_usb_phy_select },
     { .name = "h264_dma_hal_cfg_bs_dsc", .vaddr = (size_t) symbol_h264_dma_hal_cfg_bs_dsc },
     { .name = "h264_dma_hal_cfg_db12_4_dsc", .vaddr = (size_t) symbol_h264_dma_hal_cfg_db12_4_dsc },
     { .name = "h264_dma_hal_cfg_dbtmp_dsc", .vaddr = (size_t) symbol_h264_dma_hal_cfg_dbtmp_dsc },
@@ -9171,6 +9173,6 @@ static kbelf_builtin_sym const symbols[] = {
 
 kbelf_builtin_lib const app_elf_lib_all = {
     .path        = "liball.so",
-    .symbols_len = 4580,
+    .symbols_len = 4581,
     .symbols     = symbols,
 };

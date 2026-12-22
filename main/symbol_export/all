@@ -2201,6 +2201,7 @@ gpio_uninstall_isr_service
 graceloader_apply_timezone
 graceloader_display_register_callbacks
 graceloader_get_install_basepath
+graceloader_usb_phy_select
 h264_dma_hal_cfg_bs_dsc
 h264_dma_hal_cfg_db12_4_dsc
 h264_dma_hal_cfg_dbtmp_dsc

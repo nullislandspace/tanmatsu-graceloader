@@ -53,6 +53,7 @@ target_link_options(${COMPONENT_LIB} INTERFACE
     "-Wl,--undefined=getenv"
     "-Wl,--undefined=vsnprintf"
     "-Wl,--undefined=graceloader_get_install_basepath"
+    "-Wl,--undefined=graceloader_usb_phy_select"
 )
 
 # DPI panel event callbacks for apps, see display_callbacks.c. The BSP's registration is wrapped so graceloader's
