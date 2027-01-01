@@ -2205,7 +2205,9 @@ extern char const __attribute__((weak)) symbol_gpio_sleep_sel_en[] asm("gpio_sle
 extern char const __attribute__((weak)) symbol_gpio_sleep_set_direction[] asm("gpio_sleep_set_direction");
 extern char const __attribute__((weak)) symbol_gpio_sleep_set_pull_mode[] asm("gpio_sleep_set_pull_mode");
 extern char const __attribute__((weak)) symbol_gpio_uninstall_isr_service[] asm("gpio_uninstall_isr_service");
+extern char const __attribute__((weak)) symbol_graceloader_app_builtin[] asm("graceloader_app_builtin");
 extern char const __attribute__((weak)) symbol_graceloader_apply_timezone[] asm("graceloader_apply_timezone");
+extern char const __attribute__((weak)) symbol_graceloader_build_app_builtin[] asm("graceloader_build_app_builtin");
 extern char const __attribute__((weak)) symbol_graceloader_display_register_callbacks[] asm("graceloader_display_register_callbacks");
 extern char const __attribute__((weak)) symbol_graceloader_get_install_basepath[] asm("graceloader_get_install_basepath");
 extern char const __attribute__((weak)) symbol_graceloader_module_entrypoint[] asm("graceloader_module_entrypoint");
@@ -6794,7 +6796,9 @@ static kbelf_builtin_sym const symbols[] = {
     { .name = "gpio_sleep_set_direction", .vaddr = (size_t) symbol_gpio_sleep_set_direction },
     { .name = "gpio_sleep_set_pull_mode", .vaddr = (size_t) symbol_gpio_sleep_set_pull_mode },
     { .name = "gpio_uninstall_isr_service", .vaddr = (size_t) symbol_gpio_uninstall_isr_service },
+    { .name = "graceloader_app_builtin", .vaddr = (size_t) symbol_graceloader_app_builtin },
     { .name = "graceloader_apply_timezone", .vaddr = (size_t) symbol_graceloader_apply_timezone },
+    { .name = "graceloader_build_app_builtin", .vaddr = (size_t) symbol_graceloader_build_app_builtin },
     { .name = "graceloader_display_register_callbacks", .vaddr = (size_t) symbol_graceloader_display_register_callbacks },
     { .name = "graceloader_get_install_basepath", .vaddr = (size_t) symbol_graceloader_get_install_basepath },
     { .name = "graceloader_module_entrypoint", .vaddr = (size_t) symbol_graceloader_module_entrypoint },
@@ -9185,6 +9189,6 @@ static kbelf_builtin_sym const symbols[] = {
 
 kbelf_builtin_lib const app_elf_lib_all = {
     .path        = "liball.so",
-    .symbols_len = 4587,
+    .symbols_len = 4589,
     .symbols     = symbols,
 };

@@ -10,14 +10,17 @@
 // never run. The low-level API runs them, and handles a single
 // file whose only DT_NEEDED is the builtin liball.so, which
 // kbelf_reloc resolves against kbelfx_builtin_libs (graceloader's
-// exported symbols). A module therefore cannot call into app.so
-// or into another module: its undefined symbols resolve only
-// against graceloader and its own code.
+// exported symbols), then against the app.so builtin built by
+// app_builtin.c after kbelf_dyn_load (so a module can call into
+// app.so). A module still cannot call into another module: its
+// undefined symbols resolve only against its own code, graceloader
+// and app.so.
 
 #include <stdlib.h>
 #include "esp_log.h"
 #include "kbelf.h"
 #include "graceloader.h"
+#include "app_builtin.h"
 
 static const char TAG[] = "graceloader_module";
 
@@ -98,6 +101,12 @@ bool graceloader_module_load(const char* path, graceloader_module_t** module) {
             ESP_LOGE(TAG, "Failed to add builtin library for %s", path);
             goto fail;
         }
+    }
+    // Last: app.so builtin, so own symbols > graceloader > app.so.
+    kbelf_builtin_lib const *app_lib = graceloader_app_builtin();
+    if (app_lib && !kbelf_reloc_add_builtin(reloc, app_lib)) {
+        ESP_LOGE(TAG, "Failed to add app builtin library for %s", path);
+        goto fail;
     }
     if (!kbelf_reloc_add(reloc, handle->file, handle->inst)) {
         ESP_LOGE(TAG, "Failed to add module %s to relocation", path);

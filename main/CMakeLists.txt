@@ -7,6 +7,7 @@ idf_component_register(
     SRCS
         ${display_srcs}
         "main.c"
+        "app_builtin.c"
         "module.c"
         "sdcard.c"
         "sdcard_retry.c"

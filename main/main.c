@@ -23,6 +23,7 @@
 #include "sdcard.h"
 #include "fastopen.h"
 #include "graceloader.h"
+#include "app_builtin.h"
 #include "gl_input.h"
 #include "timezone.h"
 #include "esp_system.h"
@@ -207,6 +208,11 @@ void app_main(void) {
 #if SOC_CACHE_WRITEBACK_SUPPORTED
     cache_hal_writeback_addr(SOC_DRAM_LOW, SOC_DRAM_HIGH - SOC_DRAM_LOW);
 #endif
+
+    // Build the app.so builtin so modules loaded later can call into app.so.
+    // Non-fatal: the app itself does not depend on it.
+    if (!graceloader_build_app_builtin(dyn))
+        ESP_LOGW(TAG, "No app builtin built; modules cannot call into app.so");
 
     // Run preinit and init arrays
     size_t preinit_count = kbelf_dyn_preinit_len(dyn);
