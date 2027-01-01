@@ -7,6 +7,7 @@ idf_component_register(
     SRCS
         ${display_srcs}
         "main.c"
+        "module.c"
         "sdcard.c"
         "sdcard_retry.c"
         "storage_shim.c"
@@ -54,6 +55,9 @@ target_link_options(${COMPONENT_LIB} INTERFACE
     "-Wl,--undefined=vsnprintf"
     "-Wl,--undefined=graceloader_get_install_basepath"
     "-Wl,--undefined=graceloader_usb_phy_select"
+    "-Wl,--undefined=graceloader_module_load"
+    "-Wl,--undefined=graceloader_module_entrypoint"
+    "-Wl,--undefined=graceloader_module_unload"
 )
 
 # DPI panel event callbacks for apps, see display_callbacks.c. The BSP's registration is wrapped so graceloader's

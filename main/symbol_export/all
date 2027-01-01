@@ -2201,6 +2201,9 @@ gpio_uninstall_isr_service
 graceloader_apply_timezone
 graceloader_display_register_callbacks
 graceloader_get_install_basepath
+graceloader_module_entrypoint
+graceloader_module_load
+graceloader_module_unload
 graceloader_usb_phy_select
 h264_dma_hal_cfg_bs_dsc
 h264_dma_hal_cfg_db12_4_dsc
@@ -2437,6 +2440,7 @@ kbelf_file_close
 kbelf_file_open
 kbelf_file_prog_get
 kbelf_inst_destroy
+kbelf_inst_entrypoint
 kbelf_inst_fini_get
 kbelf_inst_fini_len
 kbelf_inst_getladdr
@@ -2446,6 +2450,8 @@ kbelf_inst_init_len
 kbelf_inst_load
 kbelf_inst_preinit_get
 kbelf_inst_preinit_len
+kbelf_inst_segment_get
+kbelf_inst_segment_len
 kbelf_inst_unload
 kbelf_inst_vaddr_to_laddr
 kbelf_machine_type

@@ -27,6 +27,31 @@ const char* graceloader_get_install_basepath(void);
 // Returns true on success, false if device is not 0 or 1.
 bool graceloader_usb_phy_select(int device);
 
+// Dynamic modules: load and unload ELF shared objects at runtime,
+// like app.so itself, so an app can plug in subsystems (drivers,
+// protocol handlers, plugins) without rebuilding the app.
+//
+// Build requirements: a module is built exactly like app.so
+// (-shared -nostdlib -fPIC, app.ld, linked only against fakelib
+// liball.so). Its DT_NEEDED must be only liball.so; any other
+// dependency fails relocation. Undefined symbols resolve only
+// against graceloader and the module's own code -- not app.so
+// or other modules -- so modules communicate through graceloader
+// or through state they export themselves.
+//
+// Lifecycle: load runs the module's preinit/init functions (in
+// order) but NOT its entrypoint; call graceloader_module_entrypoint
+// yourself, with the same signature as the app entrypoint
+// (void (*)(int, char const**, char const**)). Unload runs fini
+// functions in reverse order, then frees the module; the handle
+// is consumed and must not be reused. Not thread- or ISR-safe:
+// stop all module tasks/threads before unloading, and only load
+// or unload from a single task.
+typedef struct graceloader_module graceloader_module_t;
+bool graceloader_module_load(const char* path, graceloader_module_t** module);
+void* graceloader_module_entrypoint(graceloader_module_t* module);
+void graceloader_module_unload(graceloader_module_t* module);
+
 // MIPI DPI panel event callbacks (Tanmatsu display).
 // The display driver only accepts IRAM callbacks, and app code is in PSRAM, so apps cannot call
 // esp_lcd_dpi_panel_register_event_callbacks() themselves. Register them here instead: graceloader's own IRAM

@@ -2208,6 +2208,9 @@ extern char const __attribute__((weak)) symbol_gpio_uninstall_isr_service[] asm(
 extern char const __attribute__((weak)) symbol_graceloader_apply_timezone[] asm("graceloader_apply_timezone");
 extern char const __attribute__((weak)) symbol_graceloader_display_register_callbacks[] asm("graceloader_display_register_callbacks");
 extern char const __attribute__((weak)) symbol_graceloader_get_install_basepath[] asm("graceloader_get_install_basepath");
+extern char const __attribute__((weak)) symbol_graceloader_module_entrypoint[] asm("graceloader_module_entrypoint");
+extern char const __attribute__((weak)) symbol_graceloader_module_load[] asm("graceloader_module_load");
+extern char const __attribute__((weak)) symbol_graceloader_module_unload[] asm("graceloader_module_unload");
 extern char const __attribute__((weak)) symbol_graceloader_usb_phy_select[] asm("graceloader_usb_phy_select");
 extern char const __attribute__((weak)) symbol_h264_dma_hal_cfg_bs_dsc[] asm("h264_dma_hal_cfg_bs_dsc");
 extern char const __attribute__((weak)) symbol_h264_dma_hal_cfg_db12_4_dsc[] asm("h264_dma_hal_cfg_db12_4_dsc");
@@ -2444,6 +2447,7 @@ extern char const __attribute__((weak)) symbol_kbelf_file_close[] asm("kbelf_fil
 extern char const __attribute__((weak)) symbol_kbelf_file_open[] asm("kbelf_file_open");
 extern char const __attribute__((weak)) symbol_kbelf_file_prog_get[] asm("kbelf_file_prog_get");
 extern char const __attribute__((weak)) symbol_kbelf_inst_destroy[] asm("kbelf_inst_destroy");
+extern char const __attribute__((weak)) symbol_kbelf_inst_entrypoint[] asm("kbelf_inst_entrypoint");
 extern char const __attribute__((weak)) symbol_kbelf_inst_fini_get[] asm("kbelf_inst_fini_get");
 extern char const __attribute__((weak)) symbol_kbelf_inst_fini_len[] asm("kbelf_inst_fini_len");
 extern char const __attribute__((weak)) symbol_kbelf_inst_getladdr[] asm("kbelf_inst_getladdr");
@@ -2453,6 +2457,8 @@ extern char const __attribute__((weak)) symbol_kbelf_inst_init_len[] asm("kbelf_
 extern char const __attribute__((weak)) symbol_kbelf_inst_load[] asm("kbelf_inst_load");
 extern char const __attribute__((weak)) symbol_kbelf_inst_preinit_get[] asm("kbelf_inst_preinit_get");
 extern char const __attribute__((weak)) symbol_kbelf_inst_preinit_len[] asm("kbelf_inst_preinit_len");
+extern char const __attribute__((weak)) symbol_kbelf_inst_segment_get[] asm("kbelf_inst_segment_get");
+extern char const __attribute__((weak)) symbol_kbelf_inst_segment_len[] asm("kbelf_inst_segment_len");
 extern char const __attribute__((weak)) symbol_kbelf_inst_unload[] asm("kbelf_inst_unload");
 extern char const __attribute__((weak)) symbol_kbelf_inst_vaddr_to_laddr[] asm("kbelf_inst_vaddr_to_laddr");
 extern char const __attribute__((weak)) symbol_kbelf_machine_type[] asm("kbelf_machine_type");
@@ -6791,6 +6797,9 @@ static kbelf_builtin_sym const symbols[] = {
     { .name = "graceloader_apply_timezone", .vaddr = (size_t) symbol_graceloader_apply_timezone },
     { .name = "graceloader_display_register_callbacks", .vaddr = (size_t) symbol_graceloader_display_register_callbacks },
     { .name = "graceloader_get_install_basepath", .vaddr = (size_t) symbol_graceloader_get_install_basepath },
+    { .name = "graceloader_module_entrypoint", .vaddr = (size_t) symbol_graceloader_module_entrypoint },
+    { .name = "graceloader_module_load", .vaddr = (size_t) symbol_graceloader_module_load },
+    { .name = "graceloader_module_unload", .vaddr = (size_t) symbol_graceloader_module_unload },
     { .name = "graceloader_usb_phy_select", .vaddr = (size_t) symbol_graceloader_usb_phy_select },
     { .name = "h264_dma_hal_cfg_bs_dsc", .vaddr = (size_t) symbol_h264_dma_hal_cfg_bs_dsc },
     { .name = "h264_dma_hal_cfg_db12_4_dsc", .vaddr = (size_t) symbol_h264_dma_hal_cfg_db12_4_dsc },
@@ -7027,6 +7036,7 @@ static kbelf_builtin_sym const symbols[] = {
     { .name = "kbelf_file_open", .vaddr = (size_t) symbol_kbelf_file_open },
     { .name = "kbelf_file_prog_get", .vaddr = (size_t) symbol_kbelf_file_prog_get },
     { .name = "kbelf_inst_destroy", .vaddr = (size_t) symbol_kbelf_inst_destroy },
+    { .name = "kbelf_inst_entrypoint", .vaddr = (size_t) symbol_kbelf_inst_entrypoint },
     { .name = "kbelf_inst_fini_get", .vaddr = (size_t) symbol_kbelf_inst_fini_get },
     { .name = "kbelf_inst_fini_len", .vaddr = (size_t) symbol_kbelf_inst_fini_len },
     { .name = "kbelf_inst_getladdr", .vaddr = (size_t) symbol_kbelf_inst_getladdr },
@@ -7036,6 +7046,8 @@ static kbelf_builtin_sym const symbols[] = {
     { .name = "kbelf_inst_load", .vaddr = (size_t) symbol_kbelf_inst_load },
     { .name = "kbelf_inst_preinit_get", .vaddr = (size_t) symbol_kbelf_inst_preinit_get },
     { .name = "kbelf_inst_preinit_len", .vaddr = (size_t) symbol_kbelf_inst_preinit_len },
+    { .name = "kbelf_inst_segment_get", .vaddr = (size_t) symbol_kbelf_inst_segment_get },
+    { .name = "kbelf_inst_segment_len", .vaddr = (size_t) symbol_kbelf_inst_segment_len },
     { .name = "kbelf_inst_unload", .vaddr = (size_t) symbol_kbelf_inst_unload },
     { .name = "kbelf_inst_vaddr_to_laddr", .vaddr = (size_t) symbol_kbelf_inst_vaddr_to_laddr },
     { .name = "kbelf_machine_type", .vaddr = (size_t) symbol_kbelf_machine_type },
@@ -9173,6 +9185,6 @@ static kbelf_builtin_sym const symbols[] = {
 
 kbelf_builtin_lib const app_elf_lib_all = {
     .path        = "liball.so",
-    .symbols_len = 4581,
+    .symbols_len = 4587,
     .symbols     = symbols,
 };
